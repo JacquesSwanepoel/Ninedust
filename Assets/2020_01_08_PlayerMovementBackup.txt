@@ -1,0 +1,413 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Player
+{
+	public class PlayerMovement : MonoBehaviour
+	{
+		private Transform playerTransform;
+		private Rigidbody2D _rigidbody2D;
+		private CapsuleCollider2D capsuleCollider2D;
+		private AnimationManager animationManager;
+
+		public NewInputData inputData = null;
+
+		internal bool flipped = false;
+
+		[Header("Controllers")]
+
+		public bool useKey1 = true;
+		public bool useKey2 = false;
+		public bool useXPad1 = false;
+		public bool useXPad2 = false;
+		public bool usePS4Pad1 = false;
+		public bool usePS4Pad2 = false;
+
+		public bool dummy = false;
+
+		private Vector2 _movementInput = Vector2.zero;
+		private Vector2 raycastPosition;
+		private float gravity;
+		private float flippedDirection;
+		private float upwardJumpForce;
+		private float forwardJumpForce;
+		private bool jumped = false;
+		
+		public bool canMove = true;
+
+		internal bool isCrouching;
+		internal bool isGrounded = false;
+
+		[Header("Variables")]
+
+		public float _moveSpeed = 5f;
+		public float _crouchSpeed = 1.5f;
+		public float _gravity = 1f;
+		[Range(0f, 90f)] public float _jumpDirection = 45f;
+		public float _jumpForce = 15f;
+		public float _jumpMass = 100f;
+		public float _jumpDelay = 0.1f;
+		public float _groundCheckDistance = 0.5f;
+		public float _acceleration = 1f;
+
+
+		private void Awake()
+		{
+			playerTransform = gameObject.GetComponent<Transform>();
+			_rigidbody2D = gameObject.GetComponent<Rigidbody2D>() ?? null;
+			capsuleCollider2D = gameObject.GetComponent<CapsuleCollider2D>();
+			animationManager = gameObject.GetComponentInChildren<AnimationManager>();
+		}
+
+		private void Update()
+		{
+			InputDataManager();
+			InputHandler();
+			FlippManager();
+			JumpDirectionManager();
+			//WheightManager();
+		}
+
+		private void FixedUpdate()
+		{
+			Movement();
+			Gravity();
+			IsGrounded();
+			JumpManager();
+			CrouchCheck();
+		}
+
+        private void InputDataManager()
+        {
+			if (inputData == null) { return; }
+
+			if (useKey1 && !useKey2 && !useXPad1 && !useXPad2 && !usePS4Pad1 && !usePS4Pad2) //key1
+            {
+				inputData.key1 = true;
+				inputData.key2 = false;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = false;
+
+			}
+			else if (!useKey1 && useKey2 && !useXPad1 && !useXPad2 && !usePS4Pad1 && !usePS4Pad2) //key2
+            {
+				inputData.key1 = false;
+				inputData.key2 = true;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = false;
+			}
+			else if (!useKey1 && !useKey2 && useXPad1 && !useXPad2 && !usePS4Pad1 && !usePS4Pad2) //Xpad1
+            {
+				inputData.key1 = false;
+				inputData.key2 = false;
+				inputData.Xpad1 = true;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = false;
+			}
+			else if (!useKey1 && !useKey2 && !useXPad1 && useXPad2 && !usePS4Pad1 && !usePS4Pad2) //Xpad2
+            {
+				inputData.key1 = false;
+				inputData.key2 = false;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = true;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = false;
+			}
+			else if (!useKey1 && !useKey2 && !useXPad1 && !useXPad2 && usePS4Pad1 && !usePS4Pad2) //PS4Pad1
+            {
+				inputData.key1 = false;
+				inputData.key2 = false;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = true;
+				inputData.PS4Pad2 = false;
+			}
+			else if (!useKey1 && !useKey2 && !useXPad1 && !useXPad2 && !usePS4Pad1 && usePS4Pad2) //Ps4Pad2
+            {
+				inputData.key1 = false;
+				inputData.key2 = false;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = true;
+			}
+            else
+            {
+				inputData.key1 = false;
+				inputData.key2 = false;
+				inputData.Xpad1 = false;
+				inputData.Xpad2 = false;
+				inputData.PS4Pad1 = false;
+				inputData.PS4Pad2 = false;
+			}
+			
+			if (dummy)
+            {
+				useKey1 = false;
+				useKey2 = false;
+				useXPad1 = false;
+				useXPad2 = false;
+				usePS4Pad1 = false;
+				usePS4Pad2 = false;
+
+				canMove = false;
+			}
+        }
+
+		private void InputHandler()
+		{
+			MovementInput();
+		}
+
+		private Vector2 movementInput(Vector2 input)
+		{
+			Vector2 move = input;
+
+			return move;
+		}
+
+		private void MovementInput()
+		{
+			if (inputData == null) { return; }
+
+			//float left = -inputData.InputLeft.ReadValue<float>();
+			//float right = inputData.InputRight.ReadValue<float>();
+			//float up = inputData.InputUp.ReadValue<float>();
+			//float down = -inputData.InputDown.ReadValue<float>();
+
+			//_movementInput = movementInput(left, right, up, down);
+
+			_movementInput = movementInput(inputData.MoveInput);
+
+			if (flipped) { _movementInput = new Vector2(-_movementInput.x, _movementInput.y); }
+		}
+
+		private void FlippManager()
+		{
+			if (flipped)
+			{
+				flippedDirection = -1f;
+
+				transform.localScale = new Vector3(-1f, transform.localScale.y, transform.localScale.z);
+			}
+			else
+			{
+				flippedDirection = 1f;
+
+				transform.localScale = new Vector3(1f, transform.localScale.y, transform.localScale.z);
+			}
+		}
+
+
+
+		private void Movement()
+		{
+			Vector2 move = new Vector2(_movementInput.x, 0f);
+
+			if (flipped) { move = new Vector2(-_movementInput.x, 0f); }
+
+			if (!isGrounded || IsInvoking(nameof(VerticalJump)) || jumped || _rigidbody2D == null) { return; }
+
+			_rigidbody2D.mass = 1f;
+
+
+			if (_movementInput.x != 0f && _movementInput.y == 0f && canMove)	//Moving Forward And Backward
+			{
+				_rigidbody2D.MovePosition((Vector2)playerTransform.position + (move * _moveSpeed * Time.deltaTime));
+
+
+				if (animationManager != null) {	animationManager.ChangeAnimatorState(animationManager.Walk); } //--
+			}
+
+
+			else if (_movementInput.x == 0f && _movementInput.y == -1f && canMove)	//Just Crouching
+			{
+				if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.CrouchIdle); } //--
+			}
+
+
+			else if (_movementInput.x == 1f && _movementInput.y == -1f && canMove) //Crouching Forward
+			{
+				_rigidbody2D.MovePosition((Vector2)playerTransform.position + (move * _crouchSpeed * Time.deltaTime));
+
+				if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.CrouchWalk); } //--
+			}
+
+
+			else if (_movementInput.x == -1f && _movementInput.y == -1f && canMove)	//Crouching Backward
+			{
+				if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.CrouchIdle); } //--
+			}
+
+
+			else if (_movementInput.x == 0f && _movementInput.y == 0f)//Doing Nothing
+			{
+				if (_rigidbody2D != null) { _rigidbody2D.velocity = new Vector2(0f, _rigidbody2D.velocity.y); }
+
+				if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.Idle); } //--
+			}
+
+
+			else
+			{
+				if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.Idle); } //--
+			}
+		}
+
+
+
+		private void JumpManager()
+		{
+			if (_rigidbody2D == null) { return; }
+
+			if (_movementInput.x == 0f && _movementInput.y == 1f && isGrounded && _rigidbody2D.velocity.y == 0f && canMove)
+			{
+				if (IsInvoking(nameof(VerticalJump))) { return; }
+
+				Invoke(nameof(VerticalJump), 0.1f);
+			}
+			else if (_movementInput.x == 1f && _movementInput.y == 1f && isGrounded && _rigidbody2D.velocity.y == 0f && canMove)
+			{
+				CancelInvoke(nameof(VerticalJump));
+
+				DiagonalJumpForward();
+			}
+			else if (_movementInput.x == -1f && _movementInput.y == 1f && isGrounded && _rigidbody2D.velocity.y == 0f && canMove)
+			{
+				CancelInvoke(nameof(VerticalJump));
+
+				DiagonalJumpBackward();
+			}
+			else if (isGrounded && _rigidbody2D.velocity.y == 0f && jumped)
+			{
+				jumped = false;
+
+				_rigidbody2D.velocity = Vector2.zero;
+
+				StartCoroutine(JumpDelay());
+			}
+		}
+
+		private void VerticalJump()
+		{
+			_rigidbody2D.velocity = Vector2.zero;
+			_rigidbody2D.mass = _jumpMass;
+
+			_rigidbody2D.AddForce(Vector2.up * _jumpForce * upwardJumpForce * _rigidbody2D.mass, ForceMode2D.Impulse);
+
+			jumped = true;
+
+			canMove = false;
+
+			if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.Jump); } //--
+		}
+
+		private void DiagonalJumpForward()
+		{
+			_rigidbody2D.velocity = Vector2.zero;
+			_rigidbody2D.mass = _jumpMass;
+
+			_rigidbody2D.AddForce(new Vector2(flippedDirection / 2f * forwardJumpForce, upwardJumpForce) * _jumpForce * _rigidbody2D.mass, ForceMode2D.Impulse);
+
+			jumped = true;
+
+			canMove = false;
+
+			if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.Jump); } //--
+		}
+
+		private void DiagonalJumpBackward()
+		{
+			_rigidbody2D.velocity = Vector2.zero;
+			_rigidbody2D.mass = _jumpMass;
+
+			_rigidbody2D.AddForce(new Vector2(-flippedDirection / 2f * forwardJumpForce, upwardJumpForce) * _jumpForce * _rigidbody2D.mass, ForceMode2D.Impulse);
+
+			jumped = true;
+
+			canMove = false;
+
+			if (animationManager != null) { animationManager.ChangeAnimatorState(animationManager.Jump); } //--
+		}
+
+		private IEnumerator JumpDelay()
+		{
+			canMove = false;
+
+			yield return new WaitForSeconds(_jumpDelay);
+
+			canMove = true;
+		}
+
+		private void JumpDirectionManager()
+        {
+			upwardJumpForce = _jumpDirection / 90f * 2f;
+			forwardJumpForce = (1f - _jumpDirection / 90f) * 2f;
+        }
+
+
+
+		private void Gravity()
+		{
+			if (_rigidbody2D == null) { return; }
+
+			if (!isGrounded)
+			{
+				gravity += _acceleration / 3f * _rigidbody2D.mass;
+			}
+			else
+			{
+				gravity = _gravity;
+			}
+
+			_rigidbody2D.AddForce(-playerTransform.up * gravity * 75f * Time.deltaTime * 10f);
+		}
+
+		private void IsGrounded()
+		{
+			if (capsuleCollider2D == null) { return; }
+
+			raycastPosition = new Vector2(playerTransform.position.x, playerTransform.position.y - capsuleCollider2D.size.y / 2f + 0.4f + capsuleCollider2D.offset.y);
+
+			isGrounded = Physics2D.Raycast(raycastPosition, Vector2.down, _groundCheckDistance, 1 << LayerMask.NameToLayer("Ground"));
+		}
+
+		private void CrouchCheck()
+        {
+			if (!isGrounded || IsInvoking(nameof(VerticalJump)) || jumped || !canMove)
+            {
+				isCrouching = false;
+            }
+            else
+            {
+				if (_movementInput.y == -1f)
+                {
+					isCrouching = true;
+                }
+                else
+                {
+					isCrouching = false;
+				}
+            }
+
+		}
+
+
+		private void OnDrawGizmos()
+		{
+			if (transform.TryGetComponent(typeof(CapsuleCollider2D), out var hasCapsuleCollider) == false) { return; }
+
+			Gizmos.color = Color.magenta;
+
+			Vector2 GizmoraycastPosition = new Vector2(transform.position.x, transform.position.y - transform.GetComponent<CapsuleCollider2D>().size.y / 2f + 0.4f);
+
+			Gizmos.DrawLine(GizmoraycastPosition + new Vector2(0f, transform.GetComponent<CapsuleCollider2D>().offset.y), GizmoraycastPosition + Vector2.down * _groundCheckDistance + new Vector2(0f, transform.GetComponent<CapsuleCollider2D>().offset.y));
+		}
+	}
+}

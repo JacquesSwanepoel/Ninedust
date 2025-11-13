@@ -1,0 +1,14 @@
+set up the Garviel animation and attack stuffs.
+
+try and clean up the array code in the new inputdata script.
+
+test some reliability of the scripts in a new scene, i think you know what we mean.
+
+figure out what the hell is happenign with the keyboard only registering 3 keystrokes in the attack array.
+
+NB - try1 - make it that when the players are within a distance of eachother and collide one gets pushed away from the other. Make 
+		enough to work if one player is above another but not enough when the players are standing next to eachother.
+
+     try2 - like the one above players get pushed if they are too close, but use raycasts instead.
+
+     try3 - like the 2 above, instead only use spherecasts or overlapspheres.

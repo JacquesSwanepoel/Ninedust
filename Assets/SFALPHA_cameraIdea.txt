@@ -1,0 +1,3 @@
+a box that is in between both players. if players are within a certain reach the box only moves if a player collides with its boundries
+creating a type of empty space where the camera doesnt move if the players are close enough to eachother. If the players are far enough
+from eachother, the box will be presiceley between the players. The camera is fixed to the center of the "box".
